@@ -74,13 +74,25 @@ function draw() {
   }
   ctx.globalAlpha = 1;
   const x = run.x - camera, y = run.y;
-  rect(x - 13, y - 25, 26, 17, '#e66473');
-  rect(x - 13, y - 13, 26, 6, '#fff6dd');
-  rect(x - 11, y - 7, 8, 7, '#251630');
-  rect(x + 4, y - 7, 8, 7, '#251630');
-  circle(x + 5, y - 28, 11, '#f6b485');
-  rect(x - 5, y - 39, 22, 5, '#45213d');
-  rect(x + 11, y - 30, 3, 4, '#251630');
+  // A paper-cutout head: the lower half drops as the character takes off.
+  const jaw = 3 + Math.min(7, Math.max(0, -run.vy) / 55);
+  rect(x - 11, y - 7, 9, 7, '#251630');
+  rect(x + 4, y - 7, 9, 7, '#251630');
+  rect(x - 15, y - 26, 30, 18, '#38847d');
+  rect(x - 13, y - 12, 26, 5, '#fff6dd');
+  circle(x + 15, y - 13, 5, '#d94e58');
+  ctx.fillStyle = '#f6b485';
+  ctx.beginPath();
+  ctx.ellipse(x, y - 39 + jaw, 22, 12, 0, 0, Math.PI);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(x, y - 39, 22, 17, 0, Math.PI, Math.PI * 2);
+  ctx.fill();
+  circle(x - 6, y - 45, 2, '#251630');
+  circle(x + 7, y - 45, 2, '#251630');
+  rect(x - 20, y - 57, 40, 6, '#d94e58');
+  rect(x - 16, y - 65, 32, 8, '#a82e47');
+  circle(x, y - 67, 5, '#ffcf66');
   if (!run.running || run.over) {
     rect(0, 0, 800, 420, '#17102abd');
     ctx.fillStyle = '#fff6dd';
