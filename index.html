@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mr. Prout</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <h1>Mr. Prout</h1>
+    <p>Trois prouts pour décoller. Atterris pour recharger, attrape les haricots en vol et évite les trous.</p>
+    <div class="hud"><span id="score">0 m</span><span id="fuel">Prouts : 3 / 3</span><span id="best">Record : 0 m</span></div>
+    <canvas id="game" width="800" height="420" aria-label="Parcours de Mr. Prout"></canvas>
+    <button id="action" type="button">Décoller / Prout</button>
+    <p id="status" role="status">Espace ou le bouton pour décoller.</p>
+  </main>
+  <script type="module" src="./game.mjs"></script>
+</body>
+</html>

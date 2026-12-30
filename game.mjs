@@ -1,0 +1,127 @@
+import { FLOOR, MAX_FUEL, SEGMENT, boost, newRun, step, terrain } from './physics.mjs';
+
+const canvas = document.querySelector('#game');
+const ctx = canvas.getContext('2d');
+const button = document.querySelector('#action');
+const score = document.querySelector('#score');
+const fuel = document.querySelector('#fuel');
+const record = document.querySelector('#best');
+const status = document.querySelector('#status');
+let run = newRun();
+let best = 0;
+try { best = Number(localStorage.getItem('mr-prout-best')) || 0; } catch {}
+let particles = [];
+
+function act() {
+  if (run.over) {
+    run = newRun();
+    particles = [];
+  }
+  if (!boost(run)) return;
+  status.textContent = 'Atterris pour recharger tes prouts.';
+  for (let i = 0; i < 8; i++) {
+    particles.push({ x: run.x - 14, y: run.y - 10, vx: -35 - Math.random() * 110,
+      vy: 10 + Math.random() * 60, life: 0.3 + Math.random() * 0.35 });
+  }
+}
+
+button.addEventListener('click', act);
+window.addEventListener('keydown', (event) => {
+  if (event.code !== 'Space' || event.altKey || event.ctrlKey || event.metaKey) return;
+  event.preventDefault();
+  if (!event.repeat) act();
+});
+
+function circle(x, y, radius, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function rect(x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, w, h);
+}
+
+function draw() {
+  const camera = Math.max(0, run.x - 185);
+  rect(0, 0, 800, 420, '#322451');
+  circle(663, 91, 49, '#ffcf66');
+  for (let i = -1; i < 8; i++) {
+    const x = i * 144 - (camera * 0.25) % 144;
+    rect(x, 218 - (i % 3) * 16, 112, 202, '#473361');
+    rect(x + 16, 248 - (i % 3) * 16, 12, 16, '#765c85');
+  }
+  rect(0, FLOOR, 800, 90, '#21152e');
+  for (let i = Math.floor(camera / SEGMENT); i * SEGMENT < camera + 800; i++) {
+    const tile = terrain(i);
+    const x = i * SEGMENT - camera;
+    const width = tile.edge - i * SEGMENT;
+    rect(x, FLOOR, width, 90, '#725032');
+    rect(x, FLOOR, width, 9, '#a3c664');
+    if (tile.puddle !== null) rect(tile.puddle - camera, FLOOR - 3, 70, 8, '#6cd4ef');
+    if (run.lastBean !== i) {
+      const bx = tile.beanX - camera;
+      circle(bx, tile.beanY, 13, '#ffd96e');
+      circle(bx + 3, tile.beanY - 2, 6, '#a34056');
+      circle(bx - 3, tile.beanY + 3, 5, '#a34056');
+    }
+  }
+  for (const p of particles) {
+    ctx.globalAlpha = Math.min(0.8, p.life * 2);
+    circle(p.x - camera, p.y, 11 - p.life * 8, '#d8ef83');
+  }
+  ctx.globalAlpha = 1;
+  const x = run.x - camera, y = run.y;
+  rect(x - 13, y - 25, 26, 17, '#e66473');
+  rect(x - 13, y - 13, 26, 6, '#fff6dd');
+  rect(x - 11, y - 7, 8, 7, '#251630');
+  rect(x + 4, y - 7, 8, 7, '#251630');
+  circle(x + 5, y - 28, 11, '#f6b485');
+  rect(x - 5, y - 39, 22, 5, '#45213d');
+  rect(x + 11, y - 30, 3, 4, '#251630');
+  if (!run.running || run.over) {
+    rect(0, 0, 800, 420, '#17102abd');
+    ctx.fillStyle = '#fff6dd';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 46px system-ui';
+    ctx.fillText(run.over ? run.distance + ' m — Plouf !' : 'Mr. Prout', 400, 195);
+    ctx.font = '25px system-ui';
+    ctx.fillText(run.over ? 'Espace ou bouton pour rejouer' : 'Espace ou bouton pour décoller', 400, 246);
+  }
+}
+
+let previous;
+let accumulator = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - (previous ?? now)) / 1000);
+  previous = now;
+  accumulator += dt;
+  const wasOver = run.over;
+  while (accumulator >= 1 / 120) {
+    step(run, 1 / 120);
+    accumulator -= 1 / 120;
+  }
+  for (const p of particles) {
+    p.life -= dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+  }
+  particles = particles.filter((p) => p.life > 0);
+  if (!wasOver && run.over) {
+    if (run.distance > best) {
+      best = run.distance;
+      try { localStorage.setItem('mr-prout-best', String(best)); } catch {}
+    }
+    status.textContent = run.distance + ' m ! Espace ou le bouton pour rejouer.';
+  }
+  button.textContent = run.over ? 'Rejouer' : run.running ? 'Prout !' : 'Décoller / Prout';
+  score.textContent = run.distance + ' m';
+  fuel.textContent = 'Prouts : ' + run.fuel + ' / ' + MAX_FUEL;
+  record.textContent = 'Record : ' + best + ' m';
+  draw();
+  requestAnimationFrame(frame);
+}
+draw();
+requestAnimationFrame(frame);
