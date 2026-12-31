@@ -14,12 +14,15 @@
       <div class="hud" aria-label="Statistiques">
         <span id="score">0 m</span><span id="level" aria-live="polite">Tuto</span><span id="best">Record : 0 m</span>
       </div>
-      <button id="fullscreen" type="button" aria-label="Plein écran" aria-pressed="false" title="Plein écran" hidden>
-        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path class="expand" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
-          <path class="collapse" d="M4 9h5V4m11 5h-5V4M9 20v-5H4m16 0h-5v5"/>
-        </svg>
-      </button>
+      <div class="top-actions">
+        <button id="sound" type="button" aria-label="Bruitages" aria-pressed="true" title="Couper les bruitages" hidden>Son</button>
+        <button id="fullscreen" type="button" aria-label="Plein écran" aria-pressed="false" title="Plein écran" hidden>
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path class="expand" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
+            <path class="collapse" d="M4 9h5V4m11 5h-5V4M9 20v-5H4m16 0h-5v5"/>
+          </svg>
+        </button>
+      </div>
     </header>
     <div id="stage">
       <div id="arena">
@@ -35,7 +38,7 @@
         <div id="overlay">
           <div>
             <h2 id="headline">Prêt à décoller ?</h2>
-            <p id="hint">Espace ou bouton Prout</p>
+            <p id="hint">Touche l’écran ou appuie sur Espace</p>
           </div>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { makeProutSfx } from './sfx.mjs';
 import { advanceBackdrop, backdropColors, districtAt, newBackdrop } from './district.mjs';
 import { FLOOR, MAX_FUEL, boost, newRun, step } from './physics.mjs';
 
@@ -10,6 +11,25 @@ const stage = document.querySelector('#stage');
 const arena = document.querySelector('#arena');
 const canvas = document.querySelector('#game');
 const fullscreen = document.querySelector('#fullscreen');
+const sound = document.querySelector('#sound');
+const sfx = makeProutSfx(window.AudioContext || window.webkitAudioContext);
+let muted = false;
+try { muted = localStorage.getItem('mr-prout-muted') === 'true'; } catch {}
+
+function reflectSound() {
+  sound.setAttribute('aria-pressed', String(!muted));
+  sound.title = muted ? 'Activer les bruitages' : 'Couper les bruitages';
+}
+
+if (sfx.supported) {
+  sound.hidden = false;
+  reflectSound();
+  sound.addEventListener('click', () => {
+    muted = !muted;
+    reflectSound();
+    try { localStorage.setItem('mr-prout-muted', String(muted)); } catch {}
+  });
+}
 const overlay = document.querySelector('#overlay');
 const headline = document.querySelector('#headline');
 const hint = document.querySelector('#hint');
@@ -50,6 +70,7 @@ function act() {
   }
   const { vx, vy } = run;
   if (!boost(run)) return;
+  if (!muted) sfx.play();
   kickPuppet(puppet, run.vx - vx, run.vy - vy);
   overlay.hidden = true;
   status.textContent = 'Atterris pour recharger tes prouts.';
@@ -59,9 +80,13 @@ function act() {
   }
 }
 
-button.addEventListener('click', act);
+app.addEventListener('click', (event) => {
+  const control = event.target.closest?.('button, a, input, select, textarea');
+  if (!control || control === button) act();
+});
 window.addEventListener('keydown', (event) => {
-  if (event.target === fullscreen) return;
+  const control = event.target?.closest?.('button, a, input, select, textarea');
+  if (control && control !== button) return;
   if (event.code !== 'Space' || event.altKey || event.ctrlKey || event.metaKey) return;
   event.preventDefault();
   if (!event.repeat) act();
@@ -211,7 +236,7 @@ function frame(now) {
       try { localStorage.setItem('mr-prout-best', String(best)); } catch {}
     }
     headline.textContent = run.distance + (run.crash === 'beam' ? ' m — Bonk !' : ' m — Plouf !');
-    hint.textContent = 'Espace ou bouton Rejouer';
+    hint.textContent = 'Touche l’écran ou appuie sur Espace';
     overlay.hidden = false;
     status.textContent = run.distance + ' m ! Espace ou le bouton pour rejouer.';
   }
