@@ -1,8 +1,8 @@
-import { makeProutSfx } from './sfx.mjs?v=0.1.1';
-import { advanceBackdrop, backdropColors, districtAt, newBackdrop } from './district.mjs?v=0.1.1';
-import { FLOOR, MAX_FUEL, PUDDLE_WIDTH, boost, newRun, step } from './physics.mjs?v=0.1.1';
+import { makeProutSfx } from './sfx.mjs?v=0.1.2';
+import { advanceBackdrop, backdropColors, districtAt, newBackdrop } from './district.mjs?v=0.1.2';
+import { CRUMBLE_TIME, FLOOR, MAX_FUEL, PUDDLE_WIDTH, boost, newRun, step } from './physics.mjs?v=0.1.2';
 
-import { drawPuppet, kickPuppet, makePuppet, puppetPose } from './puppet.mjs?v=0.1.1';
+import { drawPuppet, kickPuppet, makePuppet, puppetPose } from './puppet.mjs?v=0.1.2';
 
 const WIDTH = 800;
 const HEIGHT = 420;
@@ -191,8 +191,18 @@ function draw() {
     if (tile.start >= camera + WIDTH) break;
     const x = tile.start - camera;
     const width = tile.edge - tile.start;
-    rect(x, tile.y, width, HEIGHT - tile.y, '#725032');
-    rect(x, tile.y, width, 9, '#a3c664');
+    const crumbling = i === run.crumbleTile;
+    if (!crumbling || run.crumbleAge < CRUMBLE_TIME) {
+      const cap = tile.surface === 'spring' ? '#dc84f6' : tile.surface === 'crumble' ? '#f4a066'
+        : tile.surface === 'step' ? '#ffe180' : '#a3c664';
+      rect(x, tile.y, width, HEIGHT - tile.y, '#725032');
+      rect(x, tile.y, width, 9, cap);
+      if (tile.surface === 'spring' || tile.surface === 'crumble') {
+        for (let dx = 8; dx < width - 8; dx += 18) {
+          rect(x + dx, tile.y + 2, crumbling ? 3 : 6, crumbling ? 18 : 4, '#422342');
+        }
+      }
+    }
     if (tile.puddle !== null) {
       const px = tile.puddle - camera;
       rect(px, tile.y - 3, PUDDLE_WIDTH, 9, '#6cd4ef');
@@ -203,8 +213,7 @@ function draw() {
       const x = (tile.puddle === null ? tile.edge - 93 : tile.puddle + PUDDLE_WIDTH / 2) - camera;
       sign(x, tile.y, tile.sign, tile.puddle === null ? '#ffdb7b' : '#9aeaff');
     }
-    if (tile.beam) {
-      const { left, right, bottom } = tile.beam;
+    for (const { left, right, bottom } of tile.beams) {
       const bx = left - camera;
       const width = right - left;
       rect(bx + 5, 0, 3, bottom - 15, '#c9b6dd');
@@ -215,7 +224,7 @@ function draw() {
       }
     }
     if (i >= run.beanTile) tile.beans.forEach((bean, index) => {
-      if (i === run.beanTile && (run.beanMask & (1 << index))) return;
+      if (i === run.beanTile && (tile.choice ? run.beanMask : run.beanMask & (1 << index))) return;
       const bx = bean.x - camera;
       const by = bean.y;
       circle(bx, by, 25, '#ffd96e44');

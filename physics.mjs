@@ -4,6 +4,7 @@ export const MAX_FUEL = 3;
 export const PUDDLE_WIDTH = 42;
 const WET_SPEED_FACTOR = 0.55;
 const WET_TIME = 1.2;
+export const CRUMBLE_TIME = 0.30;
 const LANDING_LIP = 10;
 const LAST_BOOST_DEPTH = 64;
 const tutorial = [
@@ -67,6 +68,32 @@ const mixes = [
   ],
 ];
 
+const specialties = [
+  combo({ gap: 385, beams: [[17, 67, 120], [234, 281, 132]] }, 35),
+  [
+    { ground: 270, gap: 155, rise: 35 },
+    { ground: 58, gap: 155, rise: 27, surface: 'step' },
+    { ground: 245, gap: 120, rise: 35 },
+  ],
+  combo({ gap: 755, beams: [[320, 365, 158]], beans: [[350, 110], [465, 37]], choice: true }, 35),
+  [
+    { ground: 270, gap: 155, rise: 35 },
+    { ground: 170, gap: 180, rise: 34, surface: 'crumble' },
+    { ground: 245, gap: 115, rise: 35 },
+  ],
+  [
+    { ground: 275, gap: 155, rise: 35 },
+    { ground: 90, gap: 150, rise: 35, surface: 'spring', beams: [[66, 112, 129]] },
+    { ground: 245, gap: 110, rise: 35 },
+  ],
+  [
+    { ground: 265, gap: 145, rise: 35 },
+    { ground: 110, gap: 140, rise: 17 },
+    { ground: 105, gap: 140, rise: 0 },
+    { ground: 240, gap: 115, rise: 35 },
+  ],
+];
+
 export function createCourse(seed = Math.floor(Math.random() * 0x100000000)) {
   let state = seed >>> 0;
   const random = () => {
@@ -77,6 +104,8 @@ export function createCourse(seed = Math.floor(Math.random() * 0x100000000)) {
   let tier = -1;
   let last = -1;
   let order = [];
+  let sideOrder = [];
+  let useSpecialty = false;
 
   function append(spec, level = 0) {
     const start = tiles.at(-1)?.end ?? 0;
@@ -85,8 +114,9 @@ export function createCourse(seed = Math.floor(Math.random() * 0x100000000)) {
     tiles.push({ start, edge, end: edge + spec.gap, y, level, sign: spec.sign,
       puddle: spec.puddle ? start + (spec.ground - PUDDLE_WIDTH) / 2 : null,
       beans: (spec.beans ?? []).map(([dx, height]) => ({ x: edge + dx, y: y - height })),
-      beam: spec.beam ? { left: edge + spec.beam[0], right: edge + spec.beam[1],
-        bottom: y - spec.beam[2] } : null,
+      beams: (spec.beams ?? (spec.beam ? [spec.beam] : [])).map(([left, right, clearance]) =>
+        ({ left: edge + left, right: edge + right, bottom: y - clearance })),
+      surface: spec.surface, choice: spec.choice,
     });
   }
 
@@ -98,18 +128,28 @@ export function createCourse(seed = Math.floor(Math.random() * 0x100000000)) {
       order = [];
       last = -1;
     }
-    const pool = mixes[tier];
-    if (order.length === 0) {
-      order = pool.map((_, index) => index);
-      for (let i = order.length - 1; i > 0; i--) {
+    const shuffle = (pool) => {
+      const bag = pool.map((_, index) => index);
+      for (let i = bag.length - 1; i > 0; i--) {
         const j = Math.floor(random() * (i + 1));
-        [order[i], order[j]] = [order[j], order[i]];
+        [bag[i], bag[j]] = [bag[j], bag[i]];
       }
-      if (order[0] === last) [order[0], order[1]] = [order[1], order[0]];
+      return bag;
+    };
+    if (useSpecialty) {
+      if (sideOrder.length === 0) sideOrder = shuffle(specialties);
+      specialties[sideOrder.shift()].forEach(spec => append(spec, tier + 1));
+    } else {
+      const pool = mixes[tier];
+      if (order.length === 0) {
+        order = shuffle(pool);
+        if (order[0] === last) [order[0], order[1]] = [order[1], order[0]];
+      }
+      const index = order.shift();
+      pool[index].forEach(spec => append(spec, tier + 1));
+      last = index;
     }
-    const index = order.shift();
-    pool[index].forEach(spec => append(spec, tier + 1));
-    last = index;
+    useSpecialty = !useSpecialty;
   }
 
   tutorial.forEach(spec => append(spec));
@@ -135,7 +175,7 @@ export function createCourse(seed = Math.floor(Math.random() * 0x100000000)) {
 export function newRun(seed) {
   return { x: START, y: FLOOR, vx: 185, vy: 0, fuel: MAX_FUEL,
     running: false, over: false, distance: 0, beanTile: -1, beanMask: 0, crash: null, slowed: 0,
-    grounded: true, slowFlight: false, course: createCourse(seed) };
+    grounded: true, slowFlight: false, crumbleTile: -1, crumbleAge: 0, course: createCourse(seed) };
 }
 
 const cruiseSpeed = (x) => 185 + Math.min(85, (x - START) / 65);
@@ -153,6 +193,7 @@ export function boost(run) {
 
 export function step(run, dt) {
   if (!run.running || run.over) return;
+  if (run.crumbleTile !== -1) run.crumbleAge += dt;
   const target = cruiseSpeed(run.x);
   const wasGrounded = run.grounded;
   if (wasGrounded) run.slowed = Math.max(0, run.slowed - dt);
@@ -170,18 +211,27 @@ export function step(run, dt) {
   run.grounded = false;
   const enteredPlatform = previousTile !== i;
   const grazedLip = enteredPlatform && run.y <= tile.y + LANDING_LIP;
-  if (run.x < tile.edge && run.y >= tile.y && (previousY <= tile.y || grazedLip)) {
+  const solid = i !== run.crumbleTile || run.crumbleAge < CRUMBLE_TIME;
+  if (solid && run.x < tile.edge && run.y >= tile.y && (previousY <= tile.y || grazedLip)) {
     run.y = tile.y;
     run.vy = 0;
     run.fuel = MAX_FUEL;
     run.grounded = true;
     if (run.slowFlight) run.slowed = 0;
     run.slowFlight = false;
+    if (tile.surface === 'crumble' && run.crumbleTile !== i) {
+      run.crumbleTile = i;
+      run.crumbleAge = 0;
+    }
+    if (tile.surface === 'spring') {
+      run.vy = -330;
+      run.grounded = false;
+    }
     if (tile.puddle !== null && run.x >= tile.puddle && run.x < tile.puddle + PUDDLE_WIDTH) {
       run.slowed = WET_TIME;
       run.vx = Math.min(run.vx, target * WET_SPEED_FACTOR);
     }
-  } else if (enteredPlatform && run.y > tile.y) {
+  } else if (solid && enteredPlatform && run.y > tile.y) {
     // Stay on the gap side of the wall; another boost can lift us over the lip.
     run.x = tile.start - 0.01;
     run.vx = 0;
@@ -189,8 +239,7 @@ export function step(run, dt) {
     tile = run.course.terrain(i);
   }
   if (wasGrounded && !run.grounded && run.slowed > 0) run.slowFlight = true;
-  const beam = tile.beam;
-  if (beam && run.x + 12 > beam.left && run.x - 12 < beam.right && run.y - 62 < beam.bottom) {
+  if (tile.beams.some(beam => run.x + 12 > beam.left && run.x - 12 < beam.right && run.y - 62 < beam.bottom)) {
     run.over = true;
     run.crash = 'beam';
   }
@@ -200,7 +249,7 @@ export function step(run, dt) {
   }
   if (!run.over) tile.beans.forEach((bean, index) => {
     const bit = 1 << index;
-    if ((run.beanMask & bit) || Math.hypot(run.x - bean.x, run.y - 18 - bean.y) >= 34) return;
+    if ((tile.choice && run.beanMask) || (run.beanMask & bit) || Math.hypot(run.x - bean.x, run.y - 18 - bean.y) >= 34) return;
     run.beanMask |= bit;
     run.fuel = Math.min(MAX_FUEL, run.fuel + 1);
   });
