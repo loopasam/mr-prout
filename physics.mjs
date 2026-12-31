@@ -1,11 +1,14 @@
 export const FLOOR = 330;
 export const START = 110;
 export const MAX_FUEL = 3;
+export const PUDDLE_WIDTH = 42;
+const WET_SPEED_FACTOR = 0.55;
+const WET_TIME = 1.2;
 const LANDING_LIP = 10;
 const LAST_BOOST_DEPTH = 64;
 const tutorial = [
   { ground: 390, gap: 105, rise: 0 },
-  { ground: 270, gap: 145, rise: 40, puddle: 85, sign: 'RALENTI' },
+  { ground: 270, gap: 145, rise: 40, puddle: true, sign: 'RALENTI' },
   { ground: 230, gap: 185, rise: 95, sign: 'PALIER BAS' },
   { ground: 305, gap: 770, rise: 35, beans: [[380, 105]], sign: '4 PROUTS : PRENDS LES HARICOTS' },
   { ground: 310, gap: 200, rise: 35, beam: [12, 64, 111], sign: 'POUTRE : PASSE DESSOUS' },
@@ -26,7 +29,7 @@ const challenges = [
     { ground: 250, gap: 140, rise: 92 },
   ],
   [
-    { ground: 260, gap: 125, rise: 35, puddle: 85 },
+    { ground: 260, gap: 125, rise: 35, puddle: true },
     { ground: 265, gap: 135, rise: 12 },
   ],
   [
@@ -50,17 +53,17 @@ const mixes = [
   [
     combo({ gap: 530 }, 75),
     combo({ gap: 835, beam: [12, 64, 128], beans: [[405, 110]] }, 35),
-    combo({ gap: 165, puddle: 160 }, 83),
+    combo({ gap: 165, puddle: true }, 83),
   ],
   [
     combo({ gap: 525, beam: [12, 64, 128] }, 65),
     combo({ gap: 805, beam: [12, 64, 128], beans: [[380, 105]] }, 57),
-    combo({ gap: 815, puddle: 150, beans: [[390, 112]] }, 62),
+    combo({ gap: 815, puddle: true, beans: [[390, 112]] }, 62),
   ],
   [
-    combo({ gap: 785, puddle: 150, beam: [12, 64, 128], beans: [[380, 106]] }, 57),
-    combo({ gap: 1050, puddle: 147, beam: [12, 64, 128], beans: [[355, 100], [650, 105]] }, 56),
-    combo({ gap: 1080, puddle: 155, beam: [12, 64, 132], beans: [[370, 104], [690, 110]] }, 53),
+    combo({ gap: 785, puddle: true, beam: [12, 64, 128], beans: [[380, 106]] }, 57),
+    combo({ gap: 1050, puddle: true, beam: [12, 64, 128], beans: [[355, 100], [650, 105]] }, 56),
+    combo({ gap: 1080, puddle: true, beam: [12, 64, 132], beans: [[370, 104], [690, 110]] }, 53),
   ],
 ];
 
@@ -80,7 +83,7 @@ export function createCourse(seed = Math.floor(Math.random() * 0x100000000)) {
     const edge = start + spec.ground;
     const y = FLOOR - spec.rise;
     tiles.push({ start, edge, end: edge + spec.gap, y, level, sign: spec.sign,
-      puddle: spec.puddle === undefined ? null : start + spec.puddle,
+      puddle: spec.puddle ? start + (spec.ground - PUDDLE_WIDTH) / 2 : null,
       beans: (spec.beans ?? []).map(([dx, height]) => ({ x: edge + dx, y: y - height })),
       beam: spec.beam ? { left: edge + spec.beam[0], right: edge + spec.beam[1],
         bottom: y - spec.beam[2] } : null,
@@ -132,24 +135,31 @@ export function createCourse(seed = Math.floor(Math.random() * 0x100000000)) {
 export function newRun(seed) {
   return { x: START, y: FLOOR, vx: 185, vy: 0, fuel: MAX_FUEL,
     running: false, over: false, distance: 0, beanTile: -1, beanMask: 0, crash: null, slowed: 0,
-    grounded: true, course: createCourse(seed) };
+    grounded: true, slowFlight: false, course: createCourse(seed) };
 }
+
+const cruiseSpeed = (x) => 185 + Math.min(85, (x - START) / 65);
 
 export function boost(run) {
   if (run.over || run.fuel === 0 || run.y > FLOOR + LAST_BOOST_DEPTH) return false;
   run.running = true;
+  if (run.slowed > 0) run.slowFlight = true;
   run.grounded = false;
   run.fuel--;
   run.vy = -390;
-  run.vx = Math.min(run.vx + 105, 420);
+  if (!run.slowFlight) run.vx = Math.min(run.vx + 105, 420);
   return true;
 }
 
 export function step(run, dt) {
   if (!run.running || run.over) return;
-  const target = 185 + Math.min(85, (run.x - START) / 65);
-  run.slowed = Math.max(0, run.slowed - dt);
-  run.vx += ((run.slowed > 0 ? target * 0.55 : target) - run.vx) * Math.min(1, dt * 2.2);
+  const target = cruiseSpeed(run.x);
+  const wasGrounded = run.grounded;
+  if (wasGrounded) run.slowed = Math.max(0, run.slowed - dt);
+  if (!run.slowFlight) {
+    const desired = run.slowed > 0 ? target * WET_SPEED_FACTOR : target;
+    run.vx += (desired - run.vx) * Math.min(1, dt * 2.2);
+  }
   const previousY = run.y;
   const previousTile = run.course.tileIndex(run.x);
   run.x += run.vx * dt;
@@ -165,7 +175,12 @@ export function step(run, dt) {
     run.vy = 0;
     run.fuel = MAX_FUEL;
     run.grounded = true;
-    if (tile.puddle !== null && run.x >= tile.puddle && run.x < tile.puddle + 70) run.slowed = 0.55;
+    if (run.slowFlight) run.slowed = 0;
+    run.slowFlight = false;
+    if (tile.puddle !== null && run.x >= tile.puddle && run.x < tile.puddle + PUDDLE_WIDTH) {
+      run.slowed = WET_TIME;
+      run.vx = Math.min(run.vx, target * WET_SPEED_FACTOR);
+    }
   } else if (enteredPlatform && run.y > tile.y) {
     // Stay on the gap side of the wall; another boost can lift us over the lip.
     run.x = tile.start - 0.01;
@@ -173,6 +188,7 @@ export function step(run, dt) {
     i = previousTile;
     tile = run.course.terrain(i);
   }
+  if (wasGrounded && !run.grounded && run.slowed > 0) run.slowFlight = true;
   const beam = tile.beam;
   if (beam && run.x + 12 > beam.left && run.x - 12 < beam.right && run.y - 62 < beam.bottom) {
     run.over = true;

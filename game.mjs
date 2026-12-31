@@ -1,8 +1,8 @@
-import { makeProutSfx } from './sfx.mjs?v=0.1.0';
-import { advanceBackdrop, backdropColors, districtAt, newBackdrop } from './district.mjs?v=0.1.0';
-import { FLOOR, MAX_FUEL, boost, newRun, step } from './physics.mjs?v=0.1.0';
+import { makeProutSfx } from './sfx.mjs?v=0.1.1';
+import { advanceBackdrop, backdropColors, districtAt, newBackdrop } from './district.mjs?v=0.1.1';
+import { FLOOR, MAX_FUEL, PUDDLE_WIDTH, boost, newRun, step } from './physics.mjs?v=0.1.1';
 
-import { drawPuppet, kickPuppet, makePuppet, puppetPose } from './puppet.mjs?v=0.1.0';
+import { drawPuppet, kickPuppet, makePuppet, puppetPose } from './puppet.mjs?v=0.1.1';
 
 const WIDTH = 800;
 const HEIGHT = 420;
@@ -195,12 +195,12 @@ function draw() {
     rect(x, tile.y, width, 9, '#a3c664');
     if (tile.puddle !== null) {
       const px = tile.puddle - camera;
-      rect(px, tile.y - 3, 70, 9, '#6cd4ef');
-      rect(px + 10, tile.y, 20, 2, '#e0faff');
-      rect(px + 44, tile.y + 3, 17, 2, '#e0faff');
+      rect(px, tile.y - 3, PUDDLE_WIDTH, 9, '#6cd4ef');
+      rect(px + 6, tile.y, 13, 2, '#e0faff');
+      rect(px + 23, tile.y + 3, 12, 2, '#e0faff');
     }
     if (tile.sign) {
-      const x = (tile.puddle === null ? tile.edge - 93 : tile.puddle + 35) - camera;
+      const x = (tile.puddle === null ? tile.edge - 93 : tile.puddle + PUDDLE_WIDTH / 2) - camera;
       sign(x, tile.y, tile.sign, tile.puddle === null ? '#ffdb7b' : '#9aeaff');
     }
     if (tile.beam) {
