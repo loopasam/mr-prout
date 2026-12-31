@@ -5,6 +5,8 @@ const tutorial = [
   { ground: 390, gap: 105, rise: 0 },
   { ground: 270, gap: 145, rise: 40, puddle: 85, sign: 'RALENTI' },
   { ground: 230, gap: 185, rise: 95, sign: 'PALIER BAS' },
+  { ground: 305, gap: 770, rise: 35, beans: [[380, 105]], sign: '4 PROUTS : PRENDS LE +1' },
+  { ground: 310, gap: 200, rise: 35, beam: [12, 64, 111], sign: 'POUTRE : PASSE DESSOUS' },
 ];
 // Each challenge begins at rise 35, including the first one after the tutorial.
 // The last gap of each section returns to that common entry height.
@@ -35,6 +37,31 @@ const challenges = [
   ],
 ];
 
+// A combo starts at rise 35. The second platform is the landing target;
+// its short exit jump returns to rise 35 for the next section.
+const combo = (obstacles, landing) => [
+  { ground: 305, rise: 35, ...obstacles },
+  { ground: 280, gap: 120, rise: landing },
+];
+const mixes = [
+  challenges,
+  [
+    combo({ gap: 530 }, 75),
+    combo({ gap: 835, beam: [12, 64, 128], beans: [[405, 110]] }, 35),
+    combo({ gap: 165, puddle: 160 }, 83),
+  ],
+  [
+    combo({ gap: 525, beam: [12, 64, 128] }, 65),
+    combo({ gap: 805, beam: [12, 64, 128], beans: [[380, 105]] }, 57),
+    combo({ gap: 815, puddle: 150, beans: [[390, 112]] }, 62),
+  ],
+  [
+    combo({ gap: 785, puddle: 150, beam: [12, 64, 128], beans: [[380, 106]] }, 57),
+    combo({ gap: 1050, puddle: 147, beam: [12, 64, 128], beans: [[355, 100], [650, 105]] }, 56),
+    combo({ gap: 1080, puddle: 155, beam: [12, 64, 132], beans: [[370, 104], [690, 110]] }, 53),
+  ],
+];
+
 export function createCourse(seed = Math.floor(Math.random() * 0x100000000)) {
   let state = seed >>> 0;
   const random = () => {
@@ -42,13 +69,15 @@ export function createCourse(seed = Math.floor(Math.random() * 0x100000000)) {
     return state / 0x100000000;
   };
   const tiles = [];
+  let tier = -1;
   let last = -1;
+  let order = [];
 
-  function append(spec) {
+  function append(spec, level = 0) {
     const start = tiles.at(-1)?.end ?? 0;
     const edge = start + spec.ground;
     const y = FLOOR - spec.rise;
-    tiles.push({ start, edge, end: edge + spec.gap, y, sign: spec.sign,
+    tiles.push({ start, edge, end: edge + spec.gap, y, level, sign: spec.sign,
       puddle: spec.puddle === undefined ? null : start + spec.puddle,
       beans: (spec.beans ?? []).map(([dx, height]) => ({ x: edge + dx, y: y - height })),
       beam: spec.beam ? { left: edge + spec.beam[0], right: edge + spec.beam[1],
@@ -57,20 +86,28 @@ export function createCourse(seed = Math.floor(Math.random() * 0x100000000)) {
   }
 
   function extend() {
-    const order = challenges.map((_, index) => index);
-    for (let i = order.length - 1; i > 0; i--) {
-      const j = Math.floor(random() * (i + 1));
-      [order[i], order[j]] = [order[j], order[i]];
+    const distance = (tiles.at(-1).end - START) / 10;
+    const nextTier = Math.min(mixes.length - 1, Math.floor(distance / 500));
+    if (nextTier !== tier) {
+      tier = nextTier;
+      order = [];
+      last = -1;
     }
-    if (order[0] === last) {
-      const j = 1 + Math.floor(random() * (order.length - 1));
-      [order[0], order[j]] = [order[j], order[0]];
+    const pool = mixes[tier];
+    if (order.length === 0) {
+      order = pool.map((_, index) => index);
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      if (order[0] === last) [order[0], order[1]] = [order[1], order[0]];
     }
-    for (const index of order) challenges[index].forEach(append);
-    last = order.at(-1);
+    const index = order.shift();
+    pool[index].forEach(spec => append(spec, tier + 1));
+    last = index;
   }
 
-  tutorial.forEach(append);
+  tutorial.forEach(spec => append(spec));
   return {
     terrain(i) {
       while (i >= tiles.length) extend();
