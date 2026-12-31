@@ -1,8 +1,8 @@
-import { makeProutSfx } from './sfx.mjs?v=0.1.2';
-import { advanceBackdrop, backdropColors, districtAt, newBackdrop } from './district.mjs?v=0.1.2';
-import { CRUMBLE_TIME, FLOOR, MAX_FUEL, PUDDLE_WIDTH, boost, newRun, step } from './physics.mjs?v=0.1.2';
+import { makeProutSfx } from './sfx.mjs?v=0.2.0';
+import { advanceBackdrop, backdropColors, districtAt, newBackdrop } from './district.mjs?v=0.2.0';
+import { BONUS_NAMES, CRUMBLE_TIME, FLOOR, MAX_FUEL, PUDDLE_WIDTH, boost, newRun, step } from './physics.mjs?v=0.2.0';
 
-import { drawPuppet, kickPuppet, makePuppet, puppetPose } from './puppet.mjs?v=0.1.2';
+import { drawPuppet, kickPuppet, makePuppet, puppetPose } from './puppet.mjs?v=0.2.0';
 
 const WIDTH = 800;
 const HEIGHT = 420;
@@ -36,6 +36,9 @@ const hint = document.querySelector('#hint');
 const ctx = canvas.getContext('2d');
 const button = document.querySelector('#action');
 const score = document.querySelector('#score');
+const power = document.querySelector('#power');
+const bonusColors = { turbo: '#ff985e', ghost: '#a4edfa', shield: '#e8beff' };
+const bonusMarks = { turbo: 'T', ghost: 'F', shield: 'S' };
 const levelLabel = document.querySelector('#level');
 const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 const fuel = document.querySelector('#fuel');
@@ -74,10 +77,11 @@ function act(withSound = true) {
   drawFuel(run.fuel);
   kickPuppet(puppet, run.vx - vx, run.vy - vy);
   overlay.hidden = true;
-  status.textContent = 'Atterris pour recharger tes prouts.';
-  for (let i = 0; i < 8; i++) {
+  status.textContent = run.lastBoost ? BONUS_NAMES[run.lastBoost] + ' !' : 'Atterris pour recharger tes prouts.';
+  const color = bonusColors[run.lastBoost] ?? '#d8ef83';
+  for (let i = 0; i < (run.lastBoost ? 16 : 8); i++) {
     particles.push({ x: run.x - 14, y: run.y - 10, vx: -35 - Math.random() * 110,
-      vy: 10 + Math.random() * 60, life: 0.3 + Math.random() * 0.35 });
+      vy: 10 + Math.random() * 60, color, life: 0.3 + Math.random() * 0.35 });
   }
   return true;
 }
@@ -223,6 +227,16 @@ function draw() {
         rect(bx + stripe, bottom - 8, Math.min(6, width - stripe), 8, '#ffcf66');
       }
     }
+    const bonus = tile.bonus;
+    if (bonus && i >= run.beanTile && i !== run.bonusTile) {
+      const bx = bonus.x - camera;
+      circle(bx, bonus.y, 24, '#17102a');
+      circle(bx, bonus.y, 19, bonusColors[bonus.kind]);
+      ctx.fillStyle = '#251530';
+      ctx.font = 'bold 20px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText(bonusMarks[bonus.kind], bx, bonus.y + 7);
+    }
     if (i >= run.beanTile) tile.beans.forEach((bean, index) => {
       if (i === run.beanTile && (tile.choice ? run.beanMask : run.beanMask & (1 << index))) return;
       const bx = bean.x - camera;
@@ -246,7 +260,7 @@ function draw() {
   }
   for (const p of particles) {
     ctx.globalAlpha = Math.min(0.8, p.life * 2);
-    circle(p.x - camera, p.y, 11 - p.life * 8, '#d8ef83');
+    circle(p.x - camera, p.y, 11 - p.life * 8, p.color);
   }
   ctx.globalAlpha = 1;
   drawPuppet(ctx, run.x - camera, run.y, puppetPose(puppet, {
@@ -292,6 +306,9 @@ function frame(now) {
   advanceBackdrop(backdrop, level, dt, motion?.matches);
   score.textContent = run.distance + ' m';
   drawFuel(run.fuel);
+  const equipped = [BONUS_NAMES[run.special], run.shield ? BONUS_NAMES.shield : null].filter(Boolean).join(' · ');
+  if (power.textContent !== equipped) power.textContent = equipped;
+  power.hidden = !equipped;
   record.textContent = 'Record : ' + best + ' m';
   draw();
   requestAnimationFrame(frame);

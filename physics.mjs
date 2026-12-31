@@ -2,6 +2,8 @@ export const FLOOR = 330;
 export const START = 110;
 export const MAX_FUEL = 3;
 export const PUDDLE_WIDTH = 42;
+export const BONUS_NAMES = { turbo: 'Turbo', ghost: 'Prout fantôme', shield: 'Slip blindé' };
+const bonusTypes = Object.keys(BONUS_NAMES);
 const WET_SPEED_FACTOR = 0.55;
 const WET_TIME = 1.2;
 export const CRUMBLE_TIME = 0.30;
@@ -117,6 +119,7 @@ export function createCourse(seed = Math.floor(Math.random() * 0x100000000)) {
       beams: (spec.beams ?? (spec.beam ? [spec.beam] : [])).map(([left, right, clearance]) =>
         ({ left: edge + left, right: edge + right, bottom: y - clearance })),
       surface: spec.surface, choice: spec.choice,
+      bonus: spec.bonus ? { kind: spec.bonus, x: edge - 94, y: y - 78 } : null,
     });
   }
 
@@ -138,7 +141,9 @@ export function createCourse(seed = Math.floor(Math.random() * 0x100000000)) {
     };
     if (useSpecialty) {
       if (sideOrder.length === 0) sideOrder = shuffle(specialties);
-      specialties[sideOrder.shift()].forEach(spec => append(spec, tier + 1));
+      const specialty = sideOrder.shift();
+      specialties[specialty].forEach((spec, i) =>
+        append(i === 0 ? { ...spec, bonus: bonusTypes[specialty % bonusTypes.length] } : spec, tier + 1));
     } else {
       const pool = mixes[tier];
       if (order.length === 0) {
@@ -175,19 +180,23 @@ export function createCourse(seed = Math.floor(Math.random() * 0x100000000)) {
 export function newRun(seed) {
   return { x: START, y: FLOOR, vx: 185, vy: 0, fuel: MAX_FUEL,
     running: false, over: false, distance: 0, beanTile: -1, beanMask: 0, crash: null, slowed: 0,
-    grounded: true, slowFlight: false, crumbleTile: -1, crumbleAge: 0, course: createCourse(seed) };
+    grounded: true, slowFlight: false, special: null, shield: false, ignoredBeam: null,
+    bonusTile: -1, lastBoost: null, crumbleTile: -1, crumbleAge: 0, course: createCourse(seed) };
 }
 
 const cruiseSpeed = (x) => 185 + Math.min(85, (x - START) / 65);
 
 export function boost(run) {
-  if (run.over || run.fuel === 0 || run.y > FLOOR + LAST_BOOST_DEPTH) return false;
+  if (run.over || (run.fuel === 0 && run.special !== 'ghost') || run.y > FLOOR + LAST_BOOST_DEPTH) return false;
   run.running = true;
   if (run.slowed > 0) run.slowFlight = true;
   run.grounded = false;
-  run.fuel--;
-  run.vy = -390;
-  if (!run.slowFlight) run.vx = Math.min(run.vx + 105, 420);
+  run.lastBoost = run.special;
+  run.special = null;
+  if (run.lastBoost !== 'ghost') run.fuel--;
+  run.vy = run.lastBoost === 'turbo' ? -465 : -390;
+  if (!run.slowFlight) run.vx = Math.min(run.vx + (run.lastBoost === 'turbo' ? 185 : 105),
+    run.lastBoost === 'turbo' ? 500 : 420);
   return true;
 }
 
@@ -239,9 +248,21 @@ export function step(run, dt) {
     tile = run.course.terrain(i);
   }
   if (wasGrounded && !run.grounded && run.slowed > 0) run.slowFlight = true;
-  if (tile.beams.some(beam => run.x + 12 > beam.left && run.x - 12 < beam.right && run.y - 62 < beam.bottom)) {
+  const hit = tile.beams.find(beam => beam !== run.ignoredBeam &&
+    run.x + 12 > beam.left && run.x - 12 < beam.right && run.y - 62 < beam.bottom);
+  if (hit && run.shield) {
+    run.shield = false;
+    run.ignoredBeam = hit;
+  } else if (hit) {
     run.over = true;
     run.crash = 'beam';
+  }
+  const bonus = tile.bonus;
+  if (!run.over && bonus && run.bonusTile !== i &&
+      Math.hypot(run.x - bonus.x, run.y - 25 - bonus.y) < 29) {
+    run.bonusTile = i;
+    if (bonus.kind === 'shield') run.shield = true;
+    else if (!run.special) run.special = bonus.kind;
   }
   if (run.beanTile !== i) {
     run.beanTile = i;

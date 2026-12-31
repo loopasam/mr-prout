@@ -7,6 +7,11 @@ une boîte de haricots en vol pour en gagner une. Les flaques ralentissent ;
 une chute dans un trou termine la partie. Après les trois sauts du tuto,
 les sections du parcours sont mélangées à chaque partie, sans panneaux.
 
+Après le tutoriel, vise les pastilles en l’air : **T** renforce ton prochain
+prout, **F** donne un saut gratuit même à zéro charge, et **S** équipe un slip
+qui encaisse une collision avec une poutre. Un prout spécial et un slip
+peuvent être équipés ensemble.
+
 ## Tester en local
 
 À la racine du dépôt, lance `python3 -m http.server 8000`, puis ouvre

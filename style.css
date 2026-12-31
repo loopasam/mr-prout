@@ -143,3 +143,18 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+#power {
+  position: absolute;
+  z-index: 1;
+  left: 8px;
+  top: 8px;
+  max-width: 45%;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #2d2144;
+  color: #fff6dd;
+  font-size: clamp(.66rem, 1.7vw, .95rem);
+  font-weight: 800;
+  pointer-events: none;
+}
