@@ -1,4 +1,4 @@
-import { FLOOR, MAX_FUEL, boost, newRun, step, terrain, tileIndex } from './physics.mjs';
+import { FLOOR, MAX_FUEL, boost, newRun, step } from './physics.mjs';
 
 import { drawPuppet, kickPuppet, makePuppet, puppetPose } from './puppet.mjs';
 
@@ -125,8 +125,8 @@ function draw() {
     rect(x + 16, 248 - (i % 3) * 16, 12, 16, '#765c85');
   }
   rect(0, FLOOR, 800, 90, '#21152e');
-  for (let i = tileIndex(camera); ; i++) {
-    const tile = terrain(i);
+  for (let i = run.course.tileIndex(camera); ; i++) {
+    const tile = run.course.terrain(i);
     if (tile.start >= camera + WIDTH) break;
     const x = tile.start - camera;
     const width = tile.edge - tile.start;
@@ -137,9 +137,11 @@ function draw() {
       rect(px, tile.y - 3, 70, 9, '#6cd4ef');
       rect(px + 10, tile.y, 20, 2, '#e0faff');
       rect(px + 44, tile.y + 3, 17, 2, '#e0faff');
-      sign(px + 35, tile.y, 'RALENTI', '#9aeaff');
     }
-    if (tile.sign) sign(tile.edge - camera - 93, tile.y, tile.sign, '#ffdb7b');
+    if (tile.sign) {
+      const x = (tile.puddle === null ? tile.edge - 93 : tile.puddle + 35) - camera;
+      sign(x, tile.y, tile.sign, tile.puddle === null ? '#ffdb7b' : '#9aeaff');
+    }
     if (tile.beanX !== null && run.lastBean !== i) {
       const bx = tile.beanX - camera;
       circle(bx, tile.beanY, 24, '#ffda714d');
