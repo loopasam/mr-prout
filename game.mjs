@@ -1,3 +1,4 @@
+import { advanceBackdrop, backdropColors, districtAt, newBackdrop } from './district.mjs';
 import { FLOOR, MAX_FUEL, boost, newRun, step } from './physics.mjs';
 
 import { drawPuppet, kickPuppet, makePuppet, puppetPose } from './puppet.mjs';
@@ -15,6 +16,8 @@ const hint = document.querySelector('#hint');
 const ctx = canvas.getContext('2d');
 const button = document.querySelector('#action');
 const score = document.querySelector('#score');
+const levelLabel = document.querySelector('#level');
+const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
 const fuel = document.querySelector('#fuel');
 const fuelCount = document.querySelector('#fuel-count');
 const fuelSlots = fuel.querySelectorAll('.fuel-slot');
@@ -31,6 +34,7 @@ function drawFuel(remaining) {
 const record = document.querySelector('#best');
 const status = document.querySelector('#status');
 let run = newRun();
+let backdrop = newBackdrop();
 let puppet = makePuppet();
 let best = 0;
 try { best = Number(localStorage.getItem('mr-prout-best')) || 0; } catch {}
@@ -39,6 +43,8 @@ let particles = [];
 function act() {
   if (run.over) {
     run = newRun();
+    backdrop = newBackdrop();
+    levelLabel.textContent = 'Tuto';
     puppet = makePuppet();
     particles = [];
   }
@@ -117,12 +123,13 @@ function sign(x, y, label, color, stem = 58) {
 
 function draw() {
   const camera = Math.max(0, run.x - 185);
-  rect(0, 0, 800, 420, '#322451');
-  circle(663, 91, 49, '#ffcf66');
+  const [sky, moon, skyline, windows] = backdropColors(backdrop);
+  rect(0, 0, WIDTH, HEIGHT, sky);
+  circle(663, 91, 49, moon);
   for (let i = -1; i < 8; i++) {
     const x = i * 144 - (camera * 0.25) % 144;
-    rect(x, 218 - (i % 3) * 16, 112, 202, '#473361');
-    rect(x + 16, 248 - (i % 3) * 16, 12, 16, '#765c85');
+    rect(x, 218 - (i % 3) * 16, 112, 202, skyline);
+    rect(x + 16, 248 - (i % 3) * 16, 12, 16, windows);
   }
   rect(0, FLOOR, 800, 90, '#21152e');
   for (let i = run.course.tileIndex(camera); ; i++) {
@@ -209,6 +216,9 @@ function frame(now) {
     status.textContent = run.distance + ' m ! Espace ou le bouton pour rejouer.';
   }
   button.textContent = run.over ? 'Rejouer' : run.running ? 'Prout !' : 'Décoller';
+  const level = districtAt(run);
+  if (level !== backdrop.level) levelLabel.textContent = level ? 'Niveau ' + level : 'Tuto';
+  advanceBackdrop(backdrop, level, dt, motion?.matches);
   score.textContent = run.distance + ' m';
   drawFuel(run.fuel);
   record.textContent = 'Record : ' + best + ' m';
