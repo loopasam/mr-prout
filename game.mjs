@@ -1,4 +1,4 @@
-import { FLOOR, MAX_FUEL, SEGMENT, boost, newRun, step, terrain } from './physics.mjs';
+import { FLOOR, MAX_FUEL, boost, newRun, step, terrain, tileIndex } from './physics.mjs';
 
 import { drawPuppet, kickPuppet, makePuppet, puppetPose } from './puppet.mjs';
 
@@ -105,6 +105,16 @@ function rect(x, y, w, h, color) {
   ctx.fillRect(x, y, w, h);
 }
 
+function sign(x, y, label, color, stem = 58) {
+  ctx.font = 'bold 15px system-ui';
+  ctx.textAlign = 'center';
+  const width = ctx.measureText(label).width + 16;
+  rect(x - 2, y - stem, 4, stem, '#b08a63');
+  rect(x - width / 2, y - stem - 24, width, 24, '#221530');
+  ctx.fillStyle = color;
+  ctx.fillText(label, x, y - stem - 7);
+}
+
 function draw() {
   const camera = Math.max(0, run.x - 185);
   rect(0, 0, 800, 420, '#322451');
@@ -115,19 +125,33 @@ function draw() {
     rect(x + 16, 248 - (i % 3) * 16, 12, 16, '#765c85');
   }
   rect(0, FLOOR, 800, 90, '#21152e');
-  for (let i = Math.floor(camera / SEGMENT); i * SEGMENT < camera + 800; i++) {
+  for (let i = tileIndex(camera); ; i++) {
     const tile = terrain(i);
-    const x = i * SEGMENT - camera;
-    const width = tile.edge - i * SEGMENT;
-    rect(x, FLOOR, width, 90, '#725032');
-    rect(x, FLOOR, width, 9, '#a3c664');
-    if (tile.puddle !== null) rect(tile.puddle - camera, FLOOR - 3, 70, 8, '#6cd4ef');
-    if (run.lastBean !== i) {
-      const bx = tile.beanX - camera;
-      circle(bx, tile.beanY, 13, '#ffd96e');
-      circle(bx + 3, tile.beanY - 2, 6, '#a34056');
-      circle(bx - 3, tile.beanY + 3, 5, '#a34056');
+    if (tile.start >= camera + WIDTH) break;
+    const x = tile.start - camera;
+    const width = tile.edge - tile.start;
+    rect(x, tile.y, width, HEIGHT - tile.y, '#725032');
+    rect(x, tile.y, width, 9, '#a3c664');
+    if (tile.puddle !== null) {
+      const px = tile.puddle - camera;
+      rect(px, tile.y - 3, 70, 9, '#6cd4ef');
+      rect(px + 10, tile.y, 20, 2, '#e0faff');
+      rect(px + 44, tile.y + 3, 17, 2, '#e0faff');
+      sign(px + 35, tile.y, 'RALENTI', '#9aeaff');
     }
+    if (tile.sign) sign(tile.edge - camera - 93, tile.y, tile.sign, '#ffdb7b');
+    if (tile.beanX !== null && run.lastBean !== i) {
+      const bx = tile.beanX - camera;
+      circle(bx, tile.beanY, 24, '#ffda714d');
+      circle(bx, tile.beanY, 16, '#ffd96e');
+      ctx.fillStyle = '#321e37';
+      ctx.font = 'bold 17px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('+1', bx, tile.beanY + 6);
+    }
+  }
+  if (run.slowed > 0 && !run.over) {
+    sign(run.x - camera, run.y - 78, 'RALENTI', '#9aeaff', 0);
   }
   for (const p of particles) {
     ctx.globalAlpha = Math.min(0.8, p.life * 2);
@@ -137,7 +161,7 @@ function draw() {
   drawPuppet(ctx, run.x - camera, run.y, puppetPose(puppet, {
     distance: run.x,
     moving: run.running && !run.over,
-    airborne: run.y !== FLOOR || run.vy !== 0,
+    airborne: !run.grounded,
     vy: run.vy,
   }));
 }

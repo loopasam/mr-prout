@@ -106,27 +106,27 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   position: absolute;
   z-index: 1;
   top: clamp(6px, 1.2vw, 14px);
-  left: clamp(6px, 1.2vw, 14px);
-  padding: 5px 8px 7px;
+  right: clamp(6px, 1.2vw, 14px);
+  padding: 6px 10px 8px;
   border-radius: 9px;
   background: #211633;
   color: #fff6dd;
-  box-shadow: 0 0 0 1px #9a82b9;
+  box-shadow: 0 0 0 2px #ffcf66, 0 4px 12px #17102a;
   pointer-events: none;
 }
 .fuel-caption {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: clamp(.75rem, 2vw, .95rem);
+  font-size: clamp(.85rem, 2.3vw, 1.2rem);
   line-height: 1.15;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .fuel-slots { display: flex; gap: 4px; margin-top: 4px; }
 .fuel-slot {
-  width: clamp(21px, 4vw, 40px);
-  height: clamp(10px, 1.7vw, 16px);
+  width: clamp(25px, 4.5vw, 52px);
+  height: clamp(12px, 2vw, 22px);
   border: 2px solid #9a82b9;
   border-radius: 4px;
   background: transparent;
