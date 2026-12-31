@@ -1,8 +1,8 @@
-import { makeProutSfx } from './sfx.mjs?v=quick-prout-1';
-import { advanceBackdrop, backdropColors, districtAt, newBackdrop } from './district.mjs?v=quick-prout-1';
-import { FLOOR, MAX_FUEL, boost, newRun, step } from './physics.mjs?v=quick-prout-1';
+import { makeProutSfx } from './sfx.mjs?v=0.1.0';
+import { advanceBackdrop, backdropColors, districtAt, newBackdrop } from './district.mjs?v=0.1.0';
+import { FLOOR, MAX_FUEL, boost, newRun, step } from './physics.mjs?v=0.1.0';
 
-import { drawPuppet, kickPuppet, makePuppet, puppetPose } from './puppet.mjs?v=quick-prout-1';
+import { drawPuppet, kickPuppet, makePuppet, puppetPose } from './puppet.mjs?v=0.1.0';
 
 const WIDTH = 800;
 const HEIGHT = 420;

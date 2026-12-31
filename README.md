@@ -16,3 +16,11 @@ les sections du parcours sont mélangées à chaque partie, sans panneaux.
 
 Le jeu est statique, sans étape de compilation. Après fusion, la source Pages
 peut être réglée sur **Deploy from a branch → main → / (root)**.
+
+## Livraisons
+
+À chaque livraison, augmentez le numéro affiché sous le titre
+(`#version` dans `index.html`) et utilisez le même numéro sans le
+préfixe `v` dans les paramètres `?v=` de `index.html` et `game.mjs`.
+Annoncez ce numéro avec le lien de test. Le numéro affiché dans le jeu
+permet de vérifier quelle version GitHub Pages sert.
