@@ -1,8 +1,8 @@
-import { makeProutSfx } from './sfx.mjs?v=prout-sfx-3';
-import { advanceBackdrop, backdropColors, districtAt, newBackdrop } from './district.mjs?v=prout-sfx-3';
-import { FLOOR, MAX_FUEL, boost, newRun, step } from './physics.mjs?v=prout-sfx-3';
+import { makeProutSfx } from './sfx.mjs?v=bean-wall-1';
+import { advanceBackdrop, backdropColors, districtAt, newBackdrop } from './district.mjs?v=bean-wall-1';
+import { FLOOR, MAX_FUEL, boost, newRun, step } from './physics.mjs?v=bean-wall-1';
 
-import { drawPuppet, kickPuppet, makePuppet, puppetPose } from './puppet.mjs?v=prout-sfx-3';
+import { drawPuppet, kickPuppet, makePuppet, puppetPose } from './puppet.mjs?v=bean-wall-1';
 
 const WIDTH = 800;
 const HEIGHT = 420;
@@ -188,12 +188,19 @@ function draw() {
     if (i >= run.beanTile) tile.beans.forEach((bean, index) => {
       if (i === run.beanTile && (run.beanMask & (1 << index))) return;
       const bx = bean.x - camera;
-      circle(bx, bean.y, 24, '#ffda714d');
-      circle(bx, bean.y, 16, '#ffd96e');
-      ctx.fillStyle = '#321e37';
-      ctx.font = 'bold 17px system-ui';
+      const by = bean.y;
+      circle(bx, by, 25, '#ffd96e44');
+      rect(bx - 13, by - 16, 26, 32, '#e3ba8c');
+      rect(bx - 12, by - 11, 24, 21, '#b4374f');
+      rect(bx - 12, by + 2, 24, 8, '#6c3240');
+      circle(bx - 4, by + 3, 3, '#edaf73');
+      circle(bx + 4, by + 5, 3, '#edaf73');
+      rect(bx - 15, by - 17, 30, 4, '#fff0c5');
+      rect(bx - 15, by + 13, 30, 4, '#fff0c5');
+      ctx.fillStyle = '#fff0c5';
+      ctx.font = 'bold 6px system-ui';
       ctx.textAlign = 'center';
-      ctx.fillText('+1', bx, bean.y + 6);
+      ctx.fillText('HARICOTS', bx, by - 3);
     });
   }
   if (run.slowed > 0 && !run.over) {
@@ -235,8 +242,7 @@ function frame(now) {
       best = run.distance;
       try { localStorage.setItem('mr-prout-best', String(best)); } catch {}
     }
-    const result = run.crash === 'beam' ? 'Bonk !'
-      : run.crash === 'ledge' ? 'Palier raté !' : 'Plouf !';
+    const result = run.crash === 'beam' ? 'Bonk !' : 'Plouf !';
     headline.textContent = run.distance + ' m — ' + result;
     hint.textContent = 'Touche l’écran ou appuie sur Espace';
     overlay.hidden = false;

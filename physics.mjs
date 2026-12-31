@@ -6,7 +6,7 @@ const tutorial = [
   { ground: 390, gap: 105, rise: 0 },
   { ground: 270, gap: 145, rise: 40, puddle: 85, sign: 'RALENTI' },
   { ground: 230, gap: 185, rise: 95, sign: 'PALIER BAS' },
-  { ground: 305, gap: 770, rise: 35, beans: [[380, 105]], sign: '4 PROUTS : PRENDS LE +1' },
+  { ground: 305, gap: 770, rise: 35, beans: [[380, 105]], sign: '4 PROUTS : PRENDS LES HARICOTS' },
   { ground: 310, gap: 200, rise: 35, beam: [12, 64, 111], sign: 'POUTRE : PASSE DESSOUS' },
 ];
 // Each challenge begins at rise 35, including the first one after the tutorial.
@@ -154,8 +154,8 @@ export function step(run, dt) {
   run.x += run.vx * dt;
   run.vy += 980 * dt;
   run.y += run.vy * dt;
-  const i = run.course.tileIndex(run.x);
-  const tile = run.course.terrain(i);
+  let i = run.course.tileIndex(run.x);
+  let tile = run.course.terrain(i);
   run.grounded = false;
   const enteredPlatform = previousTile !== i;
   const grazedLip = enteredPlatform && run.y <= tile.y + LANDING_LIP;
@@ -166,9 +166,11 @@ export function step(run, dt) {
     run.grounded = true;
     if (tile.puddle !== null && run.x >= tile.puddle && run.x < tile.puddle + 70) run.slowed = 0.55;
   } else if (enteredPlatform && run.y > tile.y) {
-    run.over = true;
-    run.crash = 'ledge';
-    run.x = tile.start;
+    // Stay on the gap side of the wall; another boost can lift us over the lip.
+    run.x = tile.start - 0.01;
+    run.vx = 0;
+    i = previousTile;
+    tile = run.course.terrain(i);
   }
   const beam = tile.beam;
   if (beam && run.x + 12 > beam.left && run.x - 12 < beam.right && run.y - 62 < beam.bottom) {
