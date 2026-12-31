@@ -1,6 +1,15 @@
 import { FLOOR, MAX_FUEL, SEGMENT, boost, newRun, step, terrain } from './physics.mjs';
 
+const WIDTH = 800;
+const HEIGHT = 420;
+const app = document.querySelector('#app');
+const stage = document.querySelector('#stage');
+const arena = document.querySelector('#arena');
 const canvas = document.querySelector('#game');
+const fullscreen = document.querySelector('#fullscreen');
+const overlay = document.querySelector('#overlay');
+const headline = document.querySelector('#headline');
+const hint = document.querySelector('#hint');
 const ctx = canvas.getContext('2d');
 const button = document.querySelector('#action');
 const score = document.querySelector('#score');
@@ -18,6 +27,7 @@ function act() {
     particles = [];
   }
   if (!boost(run)) return;
+  overlay.hidden = true;
   status.textContent = 'Atterris pour recharger tes prouts.';
   for (let i = 0; i < 8; i++) {
     particles.push({ x: run.x - 14, y: run.y - 10, vx: -35 - Math.random() * 110,
@@ -27,10 +37,43 @@ function act() {
 
 button.addEventListener('click', act);
 window.addEventListener('keydown', (event) => {
+  if (event.target === fullscreen) return;
   if (event.code !== 'Space' || event.altKey || event.ctrlKey || event.metaKey) return;
   event.preventDefault();
   if (!event.repeat) act();
 });
+
+function resize() {
+  const scale = Math.min(stage.clientWidth / WIDTH, stage.clientHeight / HEIGHT);
+  if (scale <= 0) return;
+  const width = WIDTH * scale;
+  const height = HEIGHT * scale;
+  arena.style.width = width + 'px';
+  arena.style.height = height + 'px';
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const pixelWidth = Math.max(1, Math.round(width * dpr));
+  const pixelHeight = Math.max(1, Math.round(height * dpr));
+  if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+  if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+  ctx.setTransform(pixelWidth / WIDTH, 0, 0, pixelHeight / HEIGHT, 0, 0);
+  draw();
+}
+
+if (document.fullscreenEnabled && app.requestFullscreen) {
+  fullscreen.hidden = false;
+  fullscreen.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement === app) await document.exitFullscreen();
+      else await app.requestFullscreen();
+    } catch {
+      status.textContent = 'Plein écran indisponible : vous pouvez continuer à jouer ici.';
+    }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    fullscreen.setAttribute('aria-pressed', String(document.fullscreenElement === app));
+    resize();
+  });
+}
 
 function circle(x, y, radius, color) {
   ctx.fillStyle = color;
@@ -93,15 +136,6 @@ function draw() {
   rect(x - 20, y - 57, 40, 6, '#d94e58');
   rect(x - 16, y - 65, 32, 8, '#a82e47');
   circle(x, y - 67, 5, '#ffcf66');
-  if (!run.running || run.over) {
-    rect(0, 0, 800, 420, '#17102abd');
-    ctx.fillStyle = '#fff6dd';
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 46px system-ui';
-    ctx.fillText(run.over ? run.distance + ' m — Plouf !' : 'Mr. Prout', 400, 195);
-    ctx.font = '25px system-ui';
-    ctx.fillText(run.over ? 'Espace ou bouton pour rejouer' : 'Espace ou bouton pour décoller', 400, 246);
-  }
 }
 
 let previous;
@@ -126,14 +160,29 @@ function frame(now) {
       best = run.distance;
       try { localStorage.setItem('mr-prout-best', String(best)); } catch {}
     }
+    headline.textContent = run.distance + ' m — Plouf !';
+    hint.textContent = 'Espace ou bouton Rejouer';
+    overlay.hidden = false;
     status.textContent = run.distance + ' m ! Espace ou le bouton pour rejouer.';
   }
-  button.textContent = run.over ? 'Rejouer' : run.running ? 'Prout !' : 'Décoller / Prout';
+  button.textContent = run.over ? 'Rejouer' : run.running ? 'Prout !' : 'Décoller';
   score.textContent = run.distance + ' m';
   fuel.textContent = 'Prouts : ' + run.fuel + ' / ' + MAX_FUEL;
   record.textContent = 'Record : ' + best + ' m';
   draw();
   requestAnimationFrame(frame);
 }
-draw();
+resize();
+if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
+window.addEventListener('resize', resize);
+if (window.matchMedia) {
+  const watchDpr = () => {
+    const query = window.matchMedia('(resolution: ' + window.devicePixelRatio + 'dppx)');
+    query.addEventListener?.('change', () => {
+      resize();
+      watchDpr();
+    }, { once: true });
+  };
+  watchDpr();
+}
 requestAnimationFrame(frame);
