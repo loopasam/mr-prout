@@ -12,7 +12,7 @@
     <header class="top">
       <h1>Mr. Prout</h1>
       <div class="hud" aria-label="Statistiques">
-        <span id="score">0 m</span><span id="fuel">Prouts : 3 / 3</span><span id="best">Record : 0 m</span>
+        <span id="score">0 m</span><span id="best">Record : 0 m</span>
       </div>
       <button id="fullscreen" type="button" aria-label="Plein écran" aria-pressed="false" title="Plein écran" hidden>
         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -24,6 +24,14 @@
     <div id="stage">
       <div id="arena">
         <canvas id="game" width="800" height="420" aria-label="Parcours de Mr. Prout"></canvas>
+        <div id="fuel" role="meter" aria-label="Prouts restants" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3">
+          <div class="fuel-caption" aria-hidden="true">Prouts <strong id="fuel-count">3/3</strong></div>
+          <div class="fuel-slots" aria-hidden="true">
+            <span class="fuel-slot is-filled"></span>
+            <span class="fuel-slot is-filled"></span>
+            <span class="fuel-slot is-filled"></span>
+          </div>
+        </div>
         <div id="overlay">
           <div>
             <h2 id="headline">Prêt à décoller ?</h2>

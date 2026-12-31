@@ -101,3 +101,34 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #action { min-height: 44px; }
 }
+
+#fuel {
+  position: absolute;
+  z-index: 1;
+  top: clamp(6px, 1.2vw, 14px);
+  left: clamp(6px, 1.2vw, 14px);
+  padding: 5px 8px 7px;
+  border-radius: 9px;
+  background: #211633;
+  color: #fff6dd;
+  box-shadow: 0 0 0 1px #9a82b9;
+  pointer-events: none;
+}
+.fuel-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: clamp(.75rem, 2vw, .95rem);
+  line-height: 1.15;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.fuel-slots { display: flex; gap: 4px; margin-top: 4px; }
+.fuel-slot {
+  width: clamp(21px, 4vw, 40px);
+  height: clamp(10px, 1.7vw, 16px);
+  border: 2px solid #9a82b9;
+  border-radius: 4px;
+  background: transparent;
+}
+.fuel-slot.is-filled { background: #ffcf66; border-color: #ffcf66; }

@@ -16,6 +16,18 @@ const ctx = canvas.getContext('2d');
 const button = document.querySelector('#action');
 const score = document.querySelector('#score');
 const fuel = document.querySelector('#fuel');
+const fuelCount = document.querySelector('#fuel-count');
+const fuelSlots = fuel.querySelectorAll('.fuel-slot');
+let displayedFuel;
+
+function drawFuel(remaining) {
+  if (remaining === displayedFuel) return;
+  displayedFuel = remaining;
+  fuel.setAttribute('aria-valuenow', String(remaining));
+  fuelCount.textContent = remaining + '/' + MAX_FUEL;
+  fuelSlots.forEach((slot, index) => slot.classList.toggle('is-filled', index < remaining));
+}
+
 const record = document.querySelector('#best');
 const status = document.querySelector('#status');
 let run = newRun();
@@ -160,7 +172,7 @@ function frame(now) {
   }
   button.textContent = run.over ? 'Rejouer' : run.running ? 'Prout !' : 'Décoller';
   score.textContent = run.distance + ' m';
-  fuel.textContent = 'Prouts : ' + run.fuel + ' / ' + MAX_FUEL;
+  drawFuel(run.fuel);
   record.textContent = 'Record : ' + best + ' m';
   draw();
   requestAnimationFrame(frame);
