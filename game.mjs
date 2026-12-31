@@ -1,5 +1,7 @@
 import { FLOOR, MAX_FUEL, SEGMENT, boost, newRun, step, terrain } from './physics.mjs';
 
+import { drawPuppet, kickPuppet, makePuppet, puppetPose } from './puppet.mjs';
+
 const WIDTH = 800;
 const HEIGHT = 420;
 const app = document.querySelector('#app');
@@ -17,6 +19,7 @@ const fuel = document.querySelector('#fuel');
 const record = document.querySelector('#best');
 const status = document.querySelector('#status');
 let run = newRun();
+let puppet = makePuppet();
 let best = 0;
 try { best = Number(localStorage.getItem('mr-prout-best')) || 0; } catch {}
 let particles = [];
@@ -24,9 +27,12 @@ let particles = [];
 function act() {
   if (run.over) {
     run = newRun();
+    puppet = makePuppet();
     particles = [];
   }
+  const { vx, vy } = run;
   if (!boost(run)) return;
+  kickPuppet(puppet, run.vx - vx, run.vy - vy);
   overlay.hidden = true;
   status.textContent = 'Atterris pour recharger tes prouts.';
   for (let i = 0; i < 8; i++) {
@@ -116,26 +122,12 @@ function draw() {
     circle(p.x - camera, p.y, 11 - p.life * 8, '#d8ef83');
   }
   ctx.globalAlpha = 1;
-  const x = run.x - camera, y = run.y;
-  // A paper-cutout head: the lower half drops as the character takes off.
-  const jaw = 3 + Math.min(7, Math.max(0, -run.vy) / 55);
-  rect(x - 11, y - 7, 9, 7, '#251630');
-  rect(x + 4, y - 7, 9, 7, '#251630');
-  rect(x - 15, y - 26, 30, 18, '#38847d');
-  rect(x - 13, y - 12, 26, 5, '#fff6dd');
-  circle(x + 15, y - 13, 5, '#d94e58');
-  ctx.fillStyle = '#f6b485';
-  ctx.beginPath();
-  ctx.ellipse(x, y - 39 + jaw, 22, 12, 0, 0, Math.PI);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(x, y - 39, 22, 17, 0, Math.PI, Math.PI * 2);
-  ctx.fill();
-  circle(x - 6, y - 45, 2, '#251630');
-  circle(x + 7, y - 45, 2, '#251630');
-  rect(x - 20, y - 57, 40, 6, '#d94e58');
-  rect(x - 16, y - 65, 32, 8, '#a82e47');
-  circle(x, y - 67, 5, '#ffcf66');
+  drawPuppet(ctx, run.x - camera, run.y, puppetPose(puppet, {
+    distance: run.x,
+    moving: run.running && !run.over,
+    airborne: run.y !== FLOOR || run.vy !== 0,
+    vy: run.vy,
+  }));
 }
 
 let previous;
@@ -144,6 +136,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - (previous ?? now)) / 1000);
   previous = now;
   accumulator += dt;
+  puppet.age += dt;
   const wasOver = run.over;
   while (accumulator >= 1 / 120) {
     step(run, 1 / 120);
