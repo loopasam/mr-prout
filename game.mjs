@@ -1,8 +1,8 @@
-import { makeProutSfx } from './sfx.mjs?v=0.2.1';
-import { advanceBackdrop, backdropColors, districtAt, newBackdrop } from './district.mjs?v=0.2.1';
-import { BONUS_NAMES, CRUMBLE_TIME, FLOOR, MAX_FUEL, PUDDLE_WIDTH, boost, newRun, step } from './physics.mjs?v=0.2.1';
+import { makeProutSfx } from './sfx.mjs?v=0.2.2';
+import { advanceBackdrop, backdropColors, districtAt, newBackdrop } from './district.mjs?v=0.2.2';
+import { BONUS_NAMES, CRUMBLE_TIME, DOOM_WIDTH, FLOOR, MAX_FUEL, PUDDLE_WIDTH, boost, newRun, step } from './physics.mjs?v=0.2.2';
 
-import { drawPuppet, kickPuppet, makePuppet, puppetPose } from './puppet.mjs?v=0.2.1';
+import { drawPuppet, kickPuppet, makePuppet, puppetPose } from './puppet.mjs?v=0.2.2';
 
 const WIDTH = 800;
 const HEIGHT = 420;
@@ -213,6 +213,18 @@ function draw() {
       rect(px + 6, tile.y, 13, 2, '#e0faff');
       rect(px + 23, tile.y + 3, 12, 2, '#e0faff');
     }
+    if (tile.doom !== null) {
+      const px = tile.doom - camera;
+      rect(px, tile.y - 8, DOOM_WIDTH, 11, '#5b2b30');
+      rect(px, tile.y - 8, DOOM_WIDTH, 2, '#ff7860');
+      for (let stripe = 3; stripe < DOOM_WIDTH - 6; stripe += 12) {
+        rect(px + stripe, tile.y - 5, 6, 4, '#ffb270');
+      }
+      ctx.fillStyle = '#ff7860';
+      ctx.font = 'bold 20px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('!', px + DOOM_WIDTH / 2, tile.y - 14);
+    }
     if (tile.sign) {
       const x = (tile.puddle === null ? tile.edge - 93 : tile.puddle + PUDDLE_WIDTH / 2) - camera;
       sign(x, tile.y, tile.sign, tile.puddle === null ? '#ffdb7b' : '#9aeaff');
@@ -311,7 +323,15 @@ function frame(now) {
       best = run.distance;
       try { localStorage.setItem('mr-prout-best', String(best)); } catch {}
     }
-    const result = run.crash === 'beam' ? 'Bonk !' : 'Plouf !';
+    const result = run.crash === 'accident' ? 'Slip HS !'
+      : run.crash === 'beam' ? 'Bonk !' : 'Plouf !';
+    if (run.crash === 'accident') {
+      const colors = ['#8d4f32', '#ba7442', '#633830'];
+      for (let i = 0; i < 26; i++) {
+        particles.push({ x: run.x, y: run.y - 10, vx: (Math.random() - .5) * 230,
+          vy: -35 - Math.random() * 125, color: colors[i % colors.length], life: .3 + Math.random() * .55 });
+      }
+    }
     headline.textContent = run.distance + ' m — ' + result;
     hint.textContent = 'Touche l’écran ou appuie sur Espace';
     overlay.hidden = false;

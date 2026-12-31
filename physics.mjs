@@ -2,6 +2,7 @@ export const FLOOR = 330;
 export const START = 110;
 export const MAX_FUEL = 3;
 export const PUDDLE_WIDTH = 42;
+export const DOOM_WIDTH = 54;
 export const BONUS_NAMES = { turbo: 'Turbo', ghost: 'Prout fantôme', shield: 'Slip blindé' };
 const bonusTypes = Object.keys(BONUS_NAMES);
 const WET_SPEED_FACTOR = 0.55;
@@ -121,6 +122,7 @@ export function createCourse(seed = Math.floor(Math.random() * 0x100000000)) {
       surface: spec.surface, choice: spec.choice,
       bonus: spec.bonus ? { kind: spec.bonus, x: edge - 94, y: y - 78 } : null,
       ruinedSlip: spec.ruinedSlip ? { x: edge - 163, y: y - 108 } : null,
+      doom: spec.doom ? edge - 160 : null,
     });
   }
 
@@ -144,7 +146,7 @@ export function createCourse(seed = Math.floor(Math.random() * 0x100000000)) {
       if (sideOrder.length === 0) sideOrder = shuffle(specialties);
       const specialty = sideOrder.shift();
       specialties[specialty].forEach((spec, i) =>
-        append(i === 0 ? { ...spec, bonus: bonusTypes[specialty % bonusTypes.length], ruinedSlip: specialty % 2 === 0 } : spec, tier + 1));
+        append(i === 0 ? { ...spec, bonus: bonusTypes[specialty % bonusTypes.length], ruinedSlip: specialty % 2 === 0, doom: specialty % 2 === 1 } : spec, tier + 1));
     } else {
       const pool = mixes[tier];
       if (order.length === 0) {
@@ -258,6 +260,11 @@ export function step(run, dt) {
   } else if (hit) {
     run.over = true;
     run.crash = 'beam';
+  }
+  if (!run.over && tile.doom !== null &&
+      run.x + 8 > tile.doom && run.x - 8 < tile.doom + DOOM_WIDTH && run.y >= tile.y - 9) {
+    run.over = true;
+    run.crash = 'accident';
   }
   const bonus = tile.bonus;
   if (!run.over && bonus && run.bonusTile !== i &&

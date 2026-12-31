@@ -11,7 +11,8 @@ Après le tutoriel, vise les pastilles en l’air : **T** renforce ton prochain
 prout, **F** donne un saut gratuit même à zéro charge, et **S** équipe un slip
 qui encaisse une collision avec une poutre. Un prout spécial et un slip
 peuvent être équipés ensemble. Évite le slip rouge déchiré marqué **−2** :
-il retire jusqu’à deux charges sans te tuer.
+il retire jusqu’à deux charges sans te tuer. La flaque brune marquée **!**
+provoque un accident et termine immédiatement la partie, même avec un slip blindé.
 
 ## Tester en local
 
