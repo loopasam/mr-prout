@@ -1,6 +1,7 @@
 export const FLOOR = 330;
 export const START = 110;
 export const MAX_FUEL = 3;
+const LANDING_LIP = 10;
 const tutorial = [
   { ground: 390, gap: 105, rise: 0 },
   { ground: 270, gap: 145, rise: 40, puddle: 85, sign: 'RALENTI' },
@@ -156,14 +157,18 @@ export function step(run, dt) {
   const i = run.course.tileIndex(run.x);
   const tile = run.course.terrain(i);
   run.grounded = false;
-  if (run.x < tile.edge && previousY <= tile.y && run.y >= tile.y) {
+  const enteredPlatform = previousTile !== i;
+  const grazedLip = enteredPlatform && run.y <= tile.y + LANDING_LIP;
+  if (run.x < tile.edge && run.y >= tile.y && (previousY <= tile.y || grazedLip)) {
     run.y = tile.y;
     run.vy = 0;
     run.fuel = MAX_FUEL;
     run.grounded = true;
     if (tile.puddle !== null && run.x >= tile.puddle && run.x < tile.puddle + 70) run.slowed = 0.55;
-  } else if (previousTile !== i && previousY > tile.y && run.y > tile.y) {
+  } else if (enteredPlatform && run.y > tile.y) {
     run.over = true;
+    run.crash = 'ledge';
+    run.x = tile.start;
   }
   const beam = tile.beam;
   if (beam && run.x + 12 > beam.left && run.x - 12 < beam.right && run.y - 62 < beam.bottom) {

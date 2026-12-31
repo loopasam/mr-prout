@@ -235,7 +235,9 @@ function frame(now) {
       best = run.distance;
       try { localStorage.setItem('mr-prout-best', String(best)); } catch {}
     }
-    headline.textContent = run.distance + (run.crash === 'beam' ? ' m — Bonk !' : ' m — Plouf !');
+    const result = run.crash === 'beam' ? 'Bonk !'
+      : run.crash === 'ledge' ? 'Palier raté !' : 'Plouf !';
+    headline.textContent = run.distance + ' m — ' + result;
     hint.textContent = 'Touche l’écran ou appuie sur Espace';
     overlay.hidden = false;
     status.textContent = run.distance + ' m ! Espace ou le bouton pour rejouer.';
