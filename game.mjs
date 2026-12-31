@@ -1,8 +1,8 @@
-import { makeProutSfx } from './sfx.mjs?v=0.2.0';
-import { advanceBackdrop, backdropColors, districtAt, newBackdrop } from './district.mjs?v=0.2.0';
-import { BONUS_NAMES, CRUMBLE_TIME, FLOOR, MAX_FUEL, PUDDLE_WIDTH, boost, newRun, step } from './physics.mjs?v=0.2.0';
+import { makeProutSfx } from './sfx.mjs?v=0.2.1';
+import { advanceBackdrop, backdropColors, districtAt, newBackdrop } from './district.mjs?v=0.2.1';
+import { BONUS_NAMES, CRUMBLE_TIME, FLOOR, MAX_FUEL, PUDDLE_WIDTH, boost, newRun, step } from './physics.mjs?v=0.2.1';
 
-import { drawPuppet, kickPuppet, makePuppet, puppetPose } from './puppet.mjs?v=0.2.0';
+import { drawPuppet, kickPuppet, makePuppet, puppetPose } from './puppet.mjs?v=0.2.1';
 
 const WIDTH = 800;
 const HEIGHT = 420;
@@ -237,6 +237,20 @@ function draw() {
       ctx.textAlign = 'center';
       ctx.fillText(bonusMarks[bonus.kind], bx, bonus.y + 7);
     }
+    const trap = tile.ruinedSlip;
+    if (trap && i >= run.beanTile && i !== run.trapTile) {
+      const x = trap.x - camera, y = trap.y;
+      circle(x, y, 25, '#ff6970');
+      circle(x, y, 22, '#431d36');
+      rect(x - 14, y - 12, 28, 5, '#ffe1ad');
+      rect(x - 12, y - 7, 24, 8, '#e74c63');
+      rect(x - 6, y + 1, 12, 8, '#e74c63');
+      rect(x + 1, y - 2, 6, 5, '#431d36');
+      ctx.fillStyle = '#ffe9c5';
+      ctx.font = 'bold 11px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('−2', x, y + 19);
+    }
     if (i >= run.beanTile) tile.beans.forEach((bean, index) => {
       if (i === run.beanTile && (tile.choice ? run.beanMask : run.beanMask & (1 << index))) return;
       const bx = bean.x - camera;
@@ -255,7 +269,10 @@ function draw() {
       ctx.fillText('HARICOTS', bx, by - 3);
     });
   }
-  if (run.slowed > 0 && !run.over) {
+  if (run.trapFlash > 0 && !run.over) {
+    const x = Math.max(90, run.x - camera);
+    sign(x, run.y - 83, 'SLIP RUINÉ', '#ff9aa0', 0);
+  } else if (run.slowed > 0 && !run.over) {
     sign(run.x - camera, run.y - 78, 'RALENTI', '#9aeaff', 0);
   }
   for (const p of particles) {

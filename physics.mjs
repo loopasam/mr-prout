@@ -120,6 +120,7 @@ export function createCourse(seed = Math.floor(Math.random() * 0x100000000)) {
         ({ left: edge + left, right: edge + right, bottom: y - clearance })),
       surface: spec.surface, choice: spec.choice,
       bonus: spec.bonus ? { kind: spec.bonus, x: edge - 94, y: y - 78 } : null,
+      ruinedSlip: spec.ruinedSlip ? { x: edge - 163, y: y - 108 } : null,
     });
   }
 
@@ -143,7 +144,7 @@ export function createCourse(seed = Math.floor(Math.random() * 0x100000000)) {
       if (sideOrder.length === 0) sideOrder = shuffle(specialties);
       const specialty = sideOrder.shift();
       specialties[specialty].forEach((spec, i) =>
-        append(i === 0 ? { ...spec, bonus: bonusTypes[specialty % bonusTypes.length] } : spec, tier + 1));
+        append(i === 0 ? { ...spec, bonus: bonusTypes[specialty % bonusTypes.length], ruinedSlip: specialty % 2 === 0 } : spec, tier + 1));
     } else {
       const pool = mixes[tier];
       if (order.length === 0) {
@@ -181,7 +182,7 @@ export function newRun(seed) {
   return { x: START, y: FLOOR, vx: 185, vy: 0, fuel: MAX_FUEL,
     running: false, over: false, distance: 0, beanTile: -1, beanMask: 0, crash: null, slowed: 0,
     grounded: true, slowFlight: false, special: null, shield: false, ignoredBeam: null,
-    bonusTile: -1, lastBoost: null, crumbleTile: -1, crumbleAge: 0, course: createCourse(seed) };
+    bonusTile: -1, trapTile: -1, trapFlash: 0, lastBoost: null, crumbleTile: -1, crumbleAge: 0, course: createCourse(seed) };
 }
 
 const cruiseSpeed = (x) => 185 + Math.min(85, (x - START) / 65);
@@ -202,6 +203,7 @@ export function boost(run) {
 
 export function step(run, dt) {
   if (!run.running || run.over) return;
+  run.trapFlash = Math.max(0, run.trapFlash - dt);
   if (run.crumbleTile !== -1) run.crumbleAge += dt;
   const target = cruiseSpeed(run.x);
   const wasGrounded = run.grounded;
@@ -263,6 +265,13 @@ export function step(run, dt) {
     run.bonusTile = i;
     if (bonus.kind === 'shield') run.shield = true;
     else if (!run.special) run.special = bonus.kind;
+  }
+  const trap = tile.ruinedSlip;
+  if (!run.over && trap && run.trapTile !== i &&
+      Math.hypot(run.x - trap.x, run.y - 25 - trap.y) < 26) {
+    run.trapTile = i;
+    run.trapFlash = 1.35;
+    run.fuel = Math.max(0, run.fuel - 2);
   }
   if (run.beanTile !== i) {
     run.beanTile = i;

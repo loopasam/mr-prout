@@ -10,7 +10,8 @@ les sections du parcours sont mélangées à chaque partie, sans panneaux.
 Après le tutoriel, vise les pastilles en l’air : **T** renforce ton prochain
 prout, **F** donne un saut gratuit même à zéro charge, et **S** équipe un slip
 qui encaisse une collision avec une poutre. Un prout spécial et un slip
-peuvent être équipés ensemble.
+peuvent être équipés ensemble. Évite le slip rouge déchiré marqué **−2** :
+il retire jusqu’à deux charges sans te tuer.
 
 ## Tester en local
 
