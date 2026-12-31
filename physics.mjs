@@ -2,6 +2,7 @@ export const FLOOR = 330;
 export const START = 110;
 export const MAX_FUEL = 3;
 const LANDING_LIP = 10;
+const LAST_BOOST_DEPTH = 64;
 const tutorial = [
   { ground: 390, gap: 105, rise: 0 },
   { ground: 270, gap: 145, rise: 40, puddle: 85, sign: 'RALENTI' },
@@ -135,7 +136,7 @@ export function newRun(seed) {
 }
 
 export function boost(run) {
-  if (run.over || run.fuel === 0 || run.y > FLOOR + 42) return false;
+  if (run.over || run.fuel === 0 || run.y > FLOOR + LAST_BOOST_DEPTH) return false;
   run.running = true;
   run.grounded = false;
   run.fuel--;

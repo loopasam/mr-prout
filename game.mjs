@@ -1,8 +1,8 @@
-import { makeProutSfx } from './sfx.mjs?v=bean-wall-1';
-import { advanceBackdrop, backdropColors, districtAt, newBackdrop } from './district.mjs?v=bean-wall-1';
-import { FLOOR, MAX_FUEL, boost, newRun, step } from './physics.mjs?v=bean-wall-1';
+import { makeProutSfx } from './sfx.mjs?v=quick-prout-1';
+import { advanceBackdrop, backdropColors, districtAt, newBackdrop } from './district.mjs?v=quick-prout-1';
+import { FLOOR, MAX_FUEL, boost, newRun, step } from './physics.mjs?v=quick-prout-1';
 
-import { drawPuppet, kickPuppet, makePuppet, puppetPose } from './puppet.mjs?v=bean-wall-1';
+import { drawPuppet, kickPuppet, makePuppet, puppetPose } from './puppet.mjs?v=quick-prout-1';
 
 const WIDTH = 800;
 const HEIGHT = 420;
@@ -60,7 +60,7 @@ let best = 0;
 try { best = Number(localStorage.getItem('mr-prout-best')) || 0; } catch {}
 let particles = [];
 
-function act() {
+function act(withSound = true) {
   if (run.over) {
     run = newRun();
     backdrop = newBackdrop();
@@ -69,8 +69,9 @@ function act() {
     particles = [];
   }
   const { vx, vy } = run;
-  if (!boost(run)) return;
-  if (!muted) sfx.play();
+  if (!boost(run)) return false;
+  if (withSound && !muted) sfx.play();
+  drawFuel(run.fuel);
   kickPuppet(puppet, run.vx - vx, run.vy - vy);
   overlay.hidden = true;
   status.textContent = 'Atterris pour recharger tes prouts.';
@@ -78,11 +79,39 @@ function act() {
     particles.push({ x: run.x - 14, y: run.y - 10, vx: -35 - Math.random() * 110,
       vy: 10 + Math.random() * 60, life: 0.3 + Math.random() * 0.35 });
   }
+  return true;
 }
 
-app.addEventListener('click', (event) => {
+const isPlaySurface = (event) => {
   const control = event.target.closest?.('button, a, input, select, textarea');
-  if (!control || control === button) act();
+  return !control || control === button;
+};
+
+let consumedPointer = false;
+let audioPointer = null;
+app.addEventListener('pointerdown', (event) => {
+  if (!event.isPrimary || event.button !== 0) return;
+  consumedPointer = isPlaySurface(event);
+  audioPointer = null;
+  if (!consumedPointer) return;
+  const touch = event.pointerType === 'touch' || event.pointerType === 'pen';
+  if (act(!touch) && touch) audioPointer = event.pointerId;
+});
+app.addEventListener('pointerup', (event) => {
+  if (audioPointer !== event.pointerId) return;
+  audioPointer = null;
+  // Touch/pen pointerup is a browser user-activation event for unlocking audio.
+  if (!muted) sfx.play();
+});
+app.addEventListener('pointercancel', (event) => {
+  if (audioPointer === event.pointerId) audioPointer = null;
+});
+app.addEventListener('click', (event) => {
+  if (event.detail > 0 && consumedPointer) {
+    consumedPointer = false;
+    return;
+  }
+  if (isPlaySurface(event)) act();
 });
 window.addEventListener('keydown', (event) => {
   const control = event.target?.closest?.('button, a, input, select, textarea');
