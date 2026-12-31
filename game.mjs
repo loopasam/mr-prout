@@ -142,15 +142,27 @@ function draw() {
       const x = (tile.puddle === null ? tile.edge - 93 : tile.puddle + 35) - camera;
       sign(x, tile.y, tile.sign, tile.puddle === null ? '#ffdb7b' : '#9aeaff');
     }
-    if (tile.beanX !== null && run.lastBean !== i) {
-      const bx = tile.beanX - camera;
-      circle(bx, tile.beanY, 24, '#ffda714d');
-      circle(bx, tile.beanY, 16, '#ffd96e');
+    if (tile.beam) {
+      const { left, right, bottom } = tile.beam;
+      const bx = left - camera;
+      const width = right - left;
+      rect(bx + 5, 0, 3, bottom - 15, '#c9b6dd');
+      rect(bx + width - 8, 0, 3, bottom - 15, '#c9b6dd');
+      rect(bx, bottom - 18, width, 18, '#52304d');
+      for (let stripe = 0; stripe < width; stripe += 12) {
+        rect(bx + stripe, bottom - 8, Math.min(6, width - stripe), 8, '#ffcf66');
+      }
+    }
+    if (i >= run.beanTile) tile.beans.forEach((bean, index) => {
+      if (i === run.beanTile && (run.beanMask & (1 << index))) return;
+      const bx = bean.x - camera;
+      circle(bx, bean.y, 24, '#ffda714d');
+      circle(bx, bean.y, 16, '#ffd96e');
       ctx.fillStyle = '#321e37';
       ctx.font = 'bold 17px system-ui';
       ctx.textAlign = 'center';
-      ctx.fillText('+1', bx, tile.beanY + 6);
-    }
+      ctx.fillText('+1', bx, bean.y + 6);
+    });
   }
   if (run.slowed > 0 && !run.over) {
     sign(run.x - camera, run.y - 78, 'RALENTI', '#9aeaff', 0);
@@ -191,7 +203,7 @@ function frame(now) {
       best = run.distance;
       try { localStorage.setItem('mr-prout-best', String(best)); } catch {}
     }
-    headline.textContent = run.distance + ' m — Plouf !';
+    headline.textContent = run.distance + (run.crash === 'beam' ? ' m — Bonk !' : ' m — Plouf !');
     hint.textContent = 'Espace ou bouton Rejouer';
     overlay.hidden = false;
     status.textContent = run.distance + ' m ! Espace ou le bouton pour rejouer.';

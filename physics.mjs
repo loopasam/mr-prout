@@ -14,7 +14,7 @@ const challenges = [
     { ground: 280, gap: 120, rise: 0 },
   ],
   [
-    { ground: 270, gap: 835, rise: 35, bean: 405 },
+    { ground: 270, gap: 835, rise: 35, beans: [[405, 127]] },
     { ground: 280, gap: 115, rise: 35 },
   ],
   [
@@ -24,6 +24,14 @@ const challenges = [
   [
     { ground: 260, gap: 125, rise: 35, puddle: 85 },
     { ground: 265, gap: 135, rise: 12 },
+  ],
+  [
+    { ground: 275, gap: 215, rise: 35, beam: [12, 64, 103] },
+    { ground: 270, gap: 115, rise: 35 },
+  ],
+  [
+    { ground: 290, gap: 1100, rise: 35, beans: [[365, 100], [680, 105]] },
+    { ground: 280, gap: 115, rise: 35 },
   ],
 ];
 
@@ -42,8 +50,9 @@ export function createCourse(seed = Math.floor(Math.random() * 0x100000000)) {
     const y = FLOOR - spec.rise;
     tiles.push({ start, edge, end: edge + spec.gap, y, sign: spec.sign,
       puddle: spec.puddle === undefined ? null : start + spec.puddle,
-      beanX: spec.bean === undefined ? null : edge + spec.bean,
-      beanY: y - 127,
+      beans: (spec.beans ?? []).map(([dx, height]) => ({ x: edge + dx, y: y - height })),
+      beam: spec.beam ? { left: edge + spec.beam[0], right: edge + spec.beam[1],
+        bottom: y - spec.beam[2] } : null,
     });
   }
 
@@ -83,7 +92,7 @@ export function createCourse(seed = Math.floor(Math.random() * 0x100000000)) {
 
 export function newRun(seed) {
   return { x: START, y: FLOOR, vx: 185, vy: 0, fuel: MAX_FUEL,
-    running: false, over: false, distance: 0, lastBean: -1, slowed: 0,
+    running: false, over: false, distance: 0, beanTile: -1, beanMask: 0, crash: null, slowed: 0,
     grounded: true, course: createCourse(seed) };
 }
 
@@ -119,11 +128,21 @@ export function step(run, dt) {
   } else if (previousTile !== i && previousY > tile.y && run.y > tile.y) {
     run.over = true;
   }
-  if (tile.beanX !== null && run.lastBean !== i &&
-      Math.hypot(run.x - tile.beanX, run.y - 18 - tile.beanY) < 34) {
-    run.lastBean = i;
-    run.fuel = Math.min(MAX_FUEL, run.fuel + 1);
+  const beam = tile.beam;
+  if (beam && run.x + 12 > beam.left && run.x - 12 < beam.right && run.y - 62 < beam.bottom) {
+    run.over = true;
+    run.crash = 'beam';
   }
+  if (run.beanTile !== i) {
+    run.beanTile = i;
+    run.beanMask = 0;
+  }
+  if (!run.over) tile.beans.forEach((bean, index) => {
+    const bit = 1 << index;
+    if ((run.beanMask & bit) || Math.hypot(run.x - bean.x, run.y - 18 - bean.y) >= 34) return;
+    run.beanMask |= bit;
+    run.fuel = Math.min(MAX_FUEL, run.fuel + 1);
+  });
   run.distance = Math.floor((run.x - START) / 10);
   if (run.y > 465) run.over = true;
 }
